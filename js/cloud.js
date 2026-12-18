@@ -49,6 +49,74 @@
   }
   function clearCreds() { try { localStorage.removeItem(CREDS_KEY); } catch (e) {} }
 
+  /* Login cooldown: every LOCK_EVERY wrong passwords in a row, the form locks
+     for a while, longer each time (1 min, 5 min, then 15 min from there on).
+     Saved in localStorage so reloading the app doesn't skip the wait. Only
+     wrong-credential answers count (network errors don't). A correct login, or
+     24 h without failures, clears it. This is the app's own brake; Supabase
+     also rate-limits sign-ins on its server. */
+  const LOCK_KEY = 'santoyo.auth.lock';
+  const LOCK_EVERY = 5;
+  const LOCK_STEPS_MS = [60 * 1000, 5 * 60 * 1000, 15 * 60 * 1000];
+  const LOCK_FORGET_MS = 24 * 60 * 60 * 1000;
+  let lockTimer = null;
+
+  function getLock() {
+    const l = LS.get(LOCK_KEY, null) || {};
+    const lock = { fails: Number(l.fails) || 0, level: Number(l.level) || 0,
+                   until: Number(l.until) || 0, last: Number(l.last) || 0 };
+    // a day with no failures (and no lock running) starts the count over
+    if (lock.last && Date.now() - lock.last > LOCK_FORGET_MS && lock.until <= Date.now()) {
+      return { fails: 0, level: 0, until: 0, last: 0 };
+    }
+    return lock;
+  }
+  function lockMsLeft() { return Math.max(0, getLock().until - Date.now()); }
+  function clearLock() { try { localStorage.removeItem(LOCK_KEY); } catch (e) {} }
+
+  // Count one wrong password; every LOCK_EVERY of them starts the next cooldown.
+  function registerFailure() {
+    const l = getLock();
+    l.fails += 1;
+    l.last = Date.now();
+    if (l.fails >= LOCK_EVERY) {
+      l.until = Date.now() + LOCK_STEPS_MS[Math.min(l.level, LOCK_STEPS_MS.length - 1)];
+      l.level += 1;
+      l.fails = 0;
+    }
+    LS.set(LOCK_KEY, l);
+    return l;
+  }
+
+  // Wrong email/password, as opposed to no internet or a server hiccup.
+  function isWrongCredentials(e) {
+    return !!e && (e.code === 'invalid_credentials' || (e.name === 'AuthApiError' && e.status === 400));
+  }
+
+  function fmtWait(ms) {
+    const s = Math.ceil(ms / 1000);
+    return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+  }
+
+  // Disable the button with a countdown while locked; restore it when the time is up.
+  function applyLockUI() {
+    clearInterval(lockTimer); lockTimer = null;
+    const btn = $('authSubmit'), err = $('authError');
+    const tick = () => {
+      const left = lockMsLeft();
+      if (left <= 0) {
+        clearInterval(lockTimer); lockTimer = null;
+        if (btn) { btn.disabled = false; btn.textContent = I18n.t('sign_in'); }
+        if (err && err.dataset.lock) { err.textContent = ''; delete err.dataset.lock; }
+        return;
+      }
+      if (btn) { btn.disabled = true; btn.textContent = I18n.t('auth_wait').replace('{t}', fmtWait(left)); }
+      if (err) { err.textContent = I18n.t('auth_locked'); err.dataset.lock = '1'; }
+    };
+    tick();
+    if (lockMsLeft() > 0) lockTimer = setInterval(tick, 1000);
+  }
+
   function cfg() { return global.SANTOYO_CONFIG || {}; }
   function ready() { return enabled && client && user; }
   function nowISO() { return new Date().toISOString(); }
@@ -188,10 +256,12 @@
     const g = $('authGate');
     if (g) g.hidden = false;
     fillRememberedCreds();
+    applyLockUI();   // a cooldown still running (e.g. after a reload) shows its countdown
   }
   function hideGate() { const g = $('authGate'); if (g) g.hidden = true; }
 
   async function signIn(email, password) {
+    if (lockMsLeft() > 0) { applyLockUI(); return; }   // cooling down: don't even ask Supabase
     const err = $('authError'); if (err) err.textContent = '';
     const btn = $('authSubmit'); if (btn) btn.disabled = true;
     try {
@@ -199,15 +269,23 @@
       const { data, error } = await client.auth.signInWithPassword({ email: mail, password: pass });
       if (error) throw error;
       user = (data && data.user) || user;
+      clearLock();                        // a good login wipes the failure count
       LS.set(LOGIN_AT_KEY, Date.now());   // start the 15-day window
       saveCreds(mail, pass);              // pre-fill the next login on this device
       hideGate();
       afterLogin();          // drive success directly; don't rely only on the auth event
     } catch (e) {
       console.error('[Cloud] signIn error:', e);
-      if (err) err.textContent = (e && e.message) ? e.message : I18n.t('auth_error');
+      if (isWrongCredentials(e)) {
+        const l = registerFailure();
+        if (lockMsLeft() > 0) applyLockUI();
+        else if (err) err.textContent = I18n.t('auth_error') + ' '
+          + I18n.t('auth_attempts_left').replace('{n}', LOCK_EVERY - l.fails);
+      } else if (err) {
+        err.textContent = (e && e.message) ? e.message : I18n.t('auth_error');
+      }
     } finally {
-      if (btn) btn.disabled = false;
+      if (btn && lockMsLeft() <= 0) btn.disabled = false;   // stays disabled during a cooldown
     }
   }
 

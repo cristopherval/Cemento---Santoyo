@@ -2,7 +2,7 @@
 
 Notas para quien trabaje en este repo (personas o Claude): qué es la app, reglas que
 no son obvias leyendo un solo archivo y cómo probar sin romper nada.
-Última actualización: 2026-11-11.
+Última actualización: 2026-12-17.
 
 ## Qué es
 
@@ -58,6 +58,13 @@ no son obvias leyendo un solo archivo y cómo probar sin romper nada.
      (pedido del cliente): `Concrete Demolition: 20 ft x 10 ft x 6 in = 200.00 sq ft`.
 6. **Las cotizaciones viejas no tienen los campos nuevos**: siempre poner un valor
    por defecto (0 / vacío) al leer.
+7. **Fechas que ve el usuario = `Calc.todayISO()` / `Calc.localDateOf(ts)`** (hora
+   local), nunca `toISOString().slice(0, 10)`: eso es UTC y en Texas pasa al día
+   siguiente después de las 6–7 PM. `updatedAt` sí va en UTC (solo sirve para la
+   sincronización).
+8. **Login con cooldown** (`js/cloud.js`): cada 5 contraseñas incorrectas bloquea
+   1 min → 5 min → 15 min. Se guarda en `santoyo.auth.lock`; se borra al entrar
+   bien o tras 24 h sin fallos. Los errores de red no cuentan.
 
 ## Decisiones del cliente
 
