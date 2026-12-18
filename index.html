@@ -245,13 +245,18 @@
           <span data-i18n="sqft_total">Precio Sq.Ft.</span>
           <strong id="t_sqft">$0.00</strong>
         </div>
-        <div class="totalrow">
+        <div class="totalrow totalrow--sumline">
           <span data-i18n="demo_total">Precio demolición</span>
           <strong id="t_demo">$0.00</strong>
         </div>
-        <div class="totalrow">
+        <!-- Subtotal = what the customer is charged (Calc.quoteCharged) -->
+        <div class="totalrow totalrow--subtotal">
+          <span data-i18n="subtotal">Subtotal</span>
+          <strong id="t_subtotal">$0.00</strong>
+        </div>
+        <div class="totalrow totalrow--sumline">
           <span data-i18n="materials_total">Precio Materiales</span>
-          <strong id="t_materials">$0.00</strong>
+          <strong id="t_materials">− $0.00</strong>
         </div>
         <div class="totalrow totalrow--profit">
           <span data-i18n="profit">Ganancia</span>

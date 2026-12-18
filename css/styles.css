@@ -226,6 +226,10 @@ input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; marg
 .totalrow--profit span { color: var(--text); font-weight: 800; }
 .totalrow--profit strong { color: #15a05a; font-size: 1.4rem; }
 .totalrow--profit strong.is-negative { color: var(--red); }
+/* Calculator totals: Sq.Ft. + Demolition = Subtotal, − Materials = Profit.
+   The thicker line marks "the rows above add up to the next one". */
+.totalrow--sumline { border-bottom: 2px solid var(--text-dim); }
+.totalrow--subtotal span { color: var(--text); font-weight: 800; }
 
 /* ===================== BUTTONS ===================== */
 .btn {

@@ -58,8 +58,11 @@
       return num(n).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
     },
 
+    /* Sign before the dollar sign: -$1,438.75 (not $-1,438.75). Rounded first,
+       so a tiny negative like -0.001 shows as $0.00, not -$0.00. */
     fmtMoney(n) {
-      return '$' + this.fmtNum(n, 2);
+      const v = this.round2(n);
+      return (v < 0 ? '-$' : '$') + this.fmtNum(Math.abs(v), 2);
     },
 
     num

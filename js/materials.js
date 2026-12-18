@@ -288,7 +288,8 @@
     $('sqft_total').textContent = Calc.fmtMoney(sqftTotal);
     $('t_sqft').textContent = Calc.fmtMoney(sqftTotal);
     $('t_demo').textContent = Calc.fmtMoney(demoTotal);
-    $('t_materials').textContent = Calc.fmtMoney(materialsTotal);
+    $('t_subtotal').textContent = Calc.fmtMoney(sqftTotal + demoTotal);   // what the customer is charged
+    $('t_materials').textContent = '− ' + Calc.fmtMoney(materialsTotal);  // subtracted from the subtotal
     $('t_profit').textContent = Calc.fmtMoney(profit);
     $('t_profit').classList.toggle('is-negative', profit < 0);
   }
