@@ -298,6 +298,26 @@
     if (global.Quotes) Quotes.renderList();
   }
 
+  /* ---------- Keep Finance in step with the invoice ---------- */
+  // What the invoice said before this save: the stored copy, or for a brand-new
+  // invoice the values it starts with (the quote's charged amount, nothing paid).
+  function invoiceBaseline(id) {
+    const saved = id ? Storage.getHistory().find((r) => r.id === id) : null;
+    if (saved) return { total: Calc.round2(saved.total), paid: Calc.round2(saved.paid) };
+    return { total: Calc.round2(Calc.quoteCharged(lastQuote)), paid: 0 };
+  }
+
+  // After saving: if TOTAL or AMOUNT PAID changed, pass just those to the job
+  // confirmed from the same quote (if there is one).
+  function syncJobFromInvoice(before, rec) {
+    const q = rec.quoteId ? Storage.getQuote(rec.quoteId) : null;
+    if (!q || !q.jobId || !global.Finance) return;
+    const changes = {};
+    if (Calc.round2(rec.total) !== before.total) changes.total = rec.total;
+    if (Calc.round2(rec.paid) !== before.paid) changes.paid = rec.paid;
+    if (Object.keys(changes).length) Finance.updateFromInvoice(q.jobId, changes);
+  }
+
   /* ---------- Build a record from the form ---------- */
   function buildRecord(number) {
     syncDescFromChecklist();   // make sure the saved description keeps the checklist block
@@ -416,9 +436,11 @@
     signMode = mode;
     const number = currentRecord ? currentRecord.number
       : (window.Cloud ? await Cloud.nextInvoiceNumber() : Storage.nextInvoiceNumber());
+    const before = invoiceBaseline(currentRecord && currentRecord.id);
     currentRecord = buildRecord(number);
     Storage.saveRecord(currentRecord);
     linkInvoiceToQuote(currentRecord);
+    syncJobFromInvoice(before, currentRecord);
     renderSheet(currentRecord, mode);
     App.openModal('invoiceModal');
     initPads(currentRecord, mode);
@@ -607,9 +629,11 @@
     if (currentRecord) return currentRecord;
     signMode = 'digital';
     const number = window.Cloud ? await Cloud.nextInvoiceNumber() : Storage.nextInvoiceNumber();
+    const before = invoiceBaseline(null);
     currentRecord = buildRecord(number);
     Storage.saveRecord(currentRecord);
     linkInvoiceToQuote(currentRecord);
+    syncJobFromInvoice(before, currentRecord);
     App.refreshHistory();
     return currentRecord;
   }

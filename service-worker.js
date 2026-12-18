@@ -1,5 +1,5 @@
 /* Santoyo's Concrete Work — Service Worker (offline-first) */
-const CACHE = 'santoyo-v72';
+const CACHE = 'santoyo-v73';
 const ASSETS = [
   './',
   './index.html',

@@ -65,6 +65,12 @@ no son obvias leyendo un solo archivo y cómo probar sin romper nada.
 8. **Login con cooldown** (`js/cloud.js`): cada 5 contraseñas incorrectas bloquea
    1 min → 5 min → 15 min. Se guarda en `santoyo.auth.lock`; se borra al entrar
    bien o tras 24 h sin fallos. Los errores de red no cuentan.
+9. **Finanzas sigue al invoice** (`syncJobFromInvoice` en `js/invoice.js` →
+   `Finance.updateFromInvoice`): al guardar el invoice, al trabajo de la misma
+   cotización se le copia **solo el campo que cambió** (TOTAL y/o AMOUNT PAID),
+   para no pisar pagos anotados en Finanzas. Un invoice nuevo se compara contra
+   sus valores iniciales (lo cobrado de la cotización, $0 pagado). Al revés
+   (Finanzas → invoice) no se sincroniza.
 
 ## Decisiones del cliente
 

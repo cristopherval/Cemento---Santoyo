@@ -67,6 +67,24 @@
     openEditor(rec.id);
   }
 
+  /* ---------- Follow the invoice ---------- */
+  // The quote's invoice changed its TOTAL and/or AMOUNT PAID: copy only the
+  // fields that changed (`changes` has just those), so a payment typed here in
+  // Finance survives invoice saves that didn't touch it. Returns true if saved.
+  function updateFromInvoice(jobId, changes) {
+    const job = Storage.getJobs().find((j) => j.id === jobId);
+    if (!job) return false;
+    const total = changes.total != null ? Calc.round2(changes.total) : Calc.num(job.total);
+    const paid = changes.paid != null ? Calc.round2(changes.paid) : Calc.num(job.paid);
+    if (total === Calc.num(job.total) && paid === Calc.num(job.paid)) return false;
+    job.total = total;
+    job.paid = paid;
+    compute(job);
+    Storage.saveJob(job);   // stamps updatedAt + queues sync
+    render();
+    return true;
+  }
+
   /* ---------- Filters + totals ---------- */
   function render() {
     const jobs = Storage.getJobs();
@@ -257,5 +275,5 @@
     render();
   }
 
-  global.Finance = { init, render, confirmFromQuote };
+  global.Finance = { init, render, confirmFromQuote, updateFromInvoice };
 })(window);
