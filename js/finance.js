@@ -215,7 +215,7 @@
   }
 
   /* ---------- helpers ---------- */
-  function todayISO() { return new Date().toISOString().slice(0, 10); }
+  function todayISO() { return Calc.todayISO(); }   // local date, not UTC
   function fmtDate(iso) {
     if (!iso) return '';
     const [y, m, d] = iso.split('-');

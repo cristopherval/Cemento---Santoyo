@@ -578,7 +578,8 @@
     if (!rec || !rec.signStatus) { el.hidden = true; el.textContent = ''; el.removeAttribute('data-state'); return; }
     el.hidden = false;
     if (rec.signStatus === 'signed') {
-      el.textContent = I18n.t('status_signed') + (rec.signedAt ? ' · ' + fmtDate(rec.signedAt.slice(0, 10)) : '');
+      // signedAt is a UTC timestamp (set by Supabase): show the local day it was signed
+      el.textContent = I18n.t('status_signed') + (rec.signedAt ? ' · ' + fmtDate(Calc.localDateOf(rec.signedAt)) : '');
       el.dataset.state = 'signed';
     } else {
       el.textContent = I18n.t('status_pending_sign');
@@ -725,7 +726,7 @@
   }
 
   /* ---------- helpers ---------- */
-  function todayISO() { return new Date().toISOString().slice(0, 10); }
+  function todayISO() { return Calc.todayISO(); }   // local date, not UTC
   function fmtDate(iso) {
     if (!iso) return '';
     const [y, m, d] = iso.split('-');

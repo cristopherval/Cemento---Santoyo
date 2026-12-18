@@ -168,7 +168,7 @@
   function exportBackup() {
     const data = Storage.exportAll();
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-    const name = 'santoyo-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+    const name = 'santoyo-backup-' + Calc.todayISO() + '.json';
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url; a.download = name;

@@ -501,7 +501,7 @@
     window.scrollTo({ top: 0 });
   }
 
-  function todayISO() { return new Date().toISOString().slice(0, 10); }
+  function todayISO() { return Calc.todayISO(); }   // local date, not UTC
   function makeId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
 
   function init() {

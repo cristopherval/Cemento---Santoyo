@@ -49,6 +49,20 @@
       return num(qty) * num(unitPrice);
     },
 
+    /* Today as YYYY-MM-DD in the phone's own time zone. Not toISOString(): that
+       is UTC, which in Texas already says "tomorrow" after 6–7 PM. */
+    todayISO() {
+      return this.localDateOf(new Date());
+    },
+
+    /* YYYY-MM-DD of a moment (Date or ISO timestamp) in local time; '' if invalid. */
+    localDateOf(when) {
+      const d = when instanceof Date ? when : new Date(when);
+      if (isNaN(d.getTime())) return '';
+      const p = (n) => (n < 10 ? '0' : '') + n;
+      return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+    },
+
     round2(n) {
       return Math.round((num(n) + Number.EPSILON) * 100) / 100;
     },
